@@ -1,10 +1,18 @@
 # -*- coding: utf-8 -*-
-"""轮胎硫化台 · 动平衡复检（F0累计/装罐/铅封/窑火硬度/试块破型/游丝等时/层压抽真空/鞣制灰碱 禁同骨）。"""
+"""轮胎硫化台 · 动平衡复检（TC08：挂签对账灯只认指纹时长齐套边集合）。
+
+挂签灯语义（结论全部来自 services.cert_seal 唯一读模型）：
+  - none ：该批无硫化签（动平衡席无挂签）；
+  - red  ：签存在但未齐套——尤其 status 被偷改成正式/已签发而边表空时，
+           必须红，严禁把缺戳签误涂成“外发可过”假绿；
+  - green：签已正式且模次指纹 + 硫化时长戳 + 齐套边齐全，外发可过。
+"""
 from __future__ import annotations
 
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import cert_seal
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -74,6 +82,83 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     return item
 
 
+# ---------------------------------------------------------------- TC08 挂签对账灯
+
+def hanging_lamp_for_batch(batch_no: str) -> dict[str, Any]:
+    """动平衡席对某批号的挂签对账灯（单批）。"""
+    batch_no = str(batch_no or "").strip() or cert_seal.BATCH08_NO
+    with connect() as conn:
+        bal_row = conn.execute(
+            "SELECT * FROM balance_recheck WHERE batch_no=? ORDER BY id DESC LIMIT 1", (batch_no,)
+        ).fetchone()
+        cert_row = conn.execute(
+            "SELECT * FROM cure_cert WHERE batch_no=? ORDER BY id DESC LIMIT 1", (batch_no,)
+        ).fetchone()
+        bal = dict(bal_row) if bal_row else None
+        if cert_row is None:
+            return {
+                "batch_no": batch_no,
+                "lamp": "none",
+                "label": "无挂签",
+                "outbound_pass": False,
+                "cert_no": None,
+                "seal": None,
+                "reasons": [f"批号 {batch_no} 无出厂硫化签，动平衡席无挂签"],
+                "balance": bal,
+                "read_model": "services.cert_seal.seal_view",
+            }
+        view = cert_seal.seal_view(dict(cert_row), conn)
+        assert view is not None
+        if view["seal_lit"]:
+            lamp, label = "green", "挂签齐套（指纹+时长戳+边齐全）·外发可过"
+        elif view["formal"] and not view["complete"]:
+            lamp, label = "red", "缺戳/边空假正式·挂签对账红灯·禁止外发"
+        else:
+            lamp, label = "none", "草稿未抬正式·动平衡席无有效挂签"
+        return {
+            "batch_no": batch_no,
+            "lamp": lamp,
+            "label": label,
+            "outbound_pass": bool(view["outbound_pass"]),
+            "cert_no": view["cert_no"],
+            "seal": view,
+            "reasons": view["missing_reasons"],
+            "balance": bal,
+            "read_model": view["read_model"],
+        }
+
+
+def hanging_board() -> dict[str, Any]:
+    """挂签对账灯板：覆盖动平衡册全部批号 + 签章册全部批号。"""
+    with connect() as conn:
+        batches = [r["batch_no"] for r in conn.execute(
+            "SELECT DISTINCT batch_no FROM balance_recheck"
+        ).fetchall()]
+        batches += [r["batch_no"] for r in conn.execute(
+            "SELECT DISTINCT batch_no FROM cure_cert"
+        ).fetchall()]
+    seen: set[str] = set()
+    items: list[dict[str, Any]] = []
+    for b in batches:
+        if b in seen:
+            continue
+        seen.add(b)
+        items.append(hanging_lamp_for_batch(b))
+    summary = {
+        "total": len(items),
+        "green": sum(1 for i in items if i["lamp"] == "green"),
+        "red": sum(1 for i in items if i["lamp"] == "red"),
+        "none": sum(1 for i in items if i["lamp"] == "none"),
+    }
+    return {
+        "title": "动平衡挂签对账灯",
+        "summary": summary,
+        "items": items,
+        "read_model": "services.cert_seal.seal_view（签章册/挂签灯/均匀席/总闸同一读引用）",
+        "rule": "status 字段单独变正式不点亮；必须指纹边+时长戳+齐套边跨表齐备",
+    }
+
+
 def search_keyword(kw: str) -> list[dict[str, Any]]:
     kw = (kw or "").strip()
     rows = list_items(500)
@@ -88,7 +173,13 @@ def summarize() -> dict[str, Any]:
     for r in rows:
         st = str(r.get("status") or "未知")
         by[st] = by.get(st, 0) + 1
-    return {"title": "动平衡复检", "total": len(rows), "by_status": by}
+    board = hanging_board()
+    return {
+        "title": "动平衡复检",
+        "total": len(rows),
+        "by_status": by,
+        "hanging_lamps": board["summary"],
+    }
 
 
 def page_bundle() -> dict[str, Any]:
@@ -97,7 +188,7 @@ def page_bundle() -> dict[str, Any]:
         "title": "动平衡复检",
         "table": "balance_recheck",
         "summary": summarize(),
-        "note": "动平衡复检写口只服务本工序；下游可读须走 cure_gate 联读。",
+        "note": "动平衡复检写口只服务本工序；挂签灯经 cert_seal 唯一读模型联读签章齐套边，缺戳假绿必红。",
         "key_field": "bal_no",
     }
 

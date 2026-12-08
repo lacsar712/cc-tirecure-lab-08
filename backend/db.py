@@ -97,6 +97,57 @@ CREATE TABLE IF NOT EXISTS cure_cert(
   created_at TEXT,
   updated_at TEXT
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_cure_cert_no ON cure_cert(cert_no);
+-- TC08 模次指纹齐套边表：一签一指纹边，升正式事务内与主表双写
+CREATE TABLE IF NOT EXISTS cert_fingerprint_edge(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cert_id INTEGER NOT NULL,
+  cert_no TEXT NOT NULL,
+  batch_no TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  mold_lot TEXT,
+  mold_cycle_no TEXT,
+  fp_hash TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  UNIQUE(cert_no)
+);
+-- TC08 硫化时长戳边表：一签一时长戳，duration_s>0 且 stamped_at 非空
+CREATE TABLE IF NOT EXISTS cert_duration_stamp(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cert_id INTEGER NOT NULL,
+  cert_no TEXT NOT NULL,
+  batch_no TEXT NOT NULL,
+  duration_s REAL NOT NULL,
+  stamped_at TEXT NOT NULL,
+  source_rheo_no TEXT,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  UNIQUE(cert_no)
+);
+-- TC08 乙案影子升签匣：升签意图旁路凭证双写两轨
+CREATE TABLE IF NOT EXISTS cert_promote_shadow(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  box_no TEXT NOT NULL,
+  track TEXT NOT NULL,
+  cert_id INTEGER,
+  cert_no TEXT NOT NULL,
+  batch_no TEXT NOT NULL,
+  intent TEXT NOT NULL,
+  status TEXT NOT NULL,
+  missing TEXT,
+  payload_json TEXT,
+  formal_cert_id INTEGER,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT,
+  archived_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_cert_fp_cert ON cert_fingerprint_edge(cert_no);
+CREATE INDEX IF NOT EXISTS idx_cert_dur_cert ON cert_duration_stamp(cert_no);
+CREATE INDEX IF NOT EXISTS idx_shadow_box ON cert_promote_shadow(box_no);
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT UNIQUE NOT NULL,
@@ -116,8 +167,16 @@ def now_iso() -> str:
 
 def connect() -> sqlite3.Connection:
     DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=float(os.environ.get("TIRECURE_SQLITE_TIMEOUT", "15")))
     conn.row_factory = sqlite3.Row
+    # 争用双升时等待写锁交接，而不是立刻 database is locked
+    busy_ms = int(os.environ.get("TIRECURE_BUSY_TIMEOUT", "8000"))
+    conn.execute(f"PRAGMA busy_timeout={busy_ms}")
+    # 本实训环境 fsync 极慢；测试/本地核验可用 TIRECURE_SQLITE_SYNCHRONOUS=OFF。
+    # 默认 NORMAL：事务原子性与锁语义不变，仅降低 fsync 频次。
+    sync = os.environ.get("TIRECURE_SQLITE_SYNCHRONOUS", "NORMAL").upper()
+    if sync in ("OFF", "NORMAL", "FULL"):
+        conn.execute(f"PRAGMA synchronous={sync}")
     return conn
 
 

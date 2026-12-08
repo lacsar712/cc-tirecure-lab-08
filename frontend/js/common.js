@@ -13,6 +13,31 @@ window.TC = {
     if (token) h["X-Tirecure-Token"] = token;
     return h;
   },
+  esc(v) {
+    if (v === null || v === undefined) return "";
+    return String(v).replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  },
+  // TC08 挂签对账灯：green / red / none
+  lampHTML(lamp, label) {
+    const cls = lamp === "green" ? "green" : lamp === "red" ? "red" : "gray";
+    const text = label || ({ green: "挂签齐套·外发可过", red: "缺戳假正式·红灯禁发", none: "无有效挂签" }[lamp] || lamp);
+    return `<span class="lamp lamp-${cls}"><span class="lamp-dot"></span>${this.esc(text)}</span>`;
+  },
+  // TC08 签章徽：seal_lit 亮 / 暗
+  sealBadgeHTML(seal) {
+    const lit = !!(seal && seal.seal_lit);
+    const status = seal ? this.esc(seal.status || "") : "";
+    const stateText = lit ? "已签徽亮 · 齐套正式" : "已签徽暗 · 缺戳/边空/草稿";
+    return `<span class="seal-badge ${lit ? "lit" : "dark"}"><span class="seal-dot"></span>` +
+      `<span class="seal-text">${stateText}${status ? "（主表状态：" + status + "）" : ""}</span></span>`;
+  },
+  reasonListHTML(reasons) {
+    const list = reasons || [];
+    if (!list.length) return '<span class="chip ok">无缺戳原因</span>';
+    return '<ul class="reason-list">' + list.map((r) => `<li><span class="chip warn">缺戳</span> ${this.esc(r)}</li>`).join("") + "</ul>";
+  },
   wireChrome() {
     const btn = document.getElementById("btn-logout");
     if (btn && !btn.dataset.bound) {
@@ -48,14 +73,14 @@ window.TC = {
         return;
       }
       box.innerHTML = `<p class="muted">共 ${data.count} 条</p><ul>` +
-        data.items.slice(0, 12).map(i => `<li><span class="chip warn">${i.kind}</span> ${i.ref} · ${i.text}</li>`).join("") +
+        data.items.slice(0, 12).map(i => `<li><span class="chip warn">${this.esc(i.kind)}</span> ${this.esc(i.ref)} · ${this.esc(i.text)}</li>`).join("") +
         "</ul>";
     }).catch((e) => { box.textContent = e.message || String(e); });
   },
   renderReadiness(el, readiness) {
     if (!el || !readiness) return;
-    el.innerHTML = `<p>${readiness.summary_zh || ""}</p>` + (readiness.checks || []).map(c =>
-      `<div class="chip ${c.ok ? "ok" : "warn"}">${c.title}: ${c.ok ? "可继续" : "阻断"}</div> <span class="muted">${c.detail}</span><br/>`
+    el.innerHTML = `<p>${this.esc(readiness.summary_zh || "")}</p>` + (readiness.checks || []).map(c =>
+      `<div class="chip ${c.ok ? "ok" : "warn"}">${this.esc(c.title)}: ${c.ok ? "可继续" : "阻断"}</div> <span class="muted">${this.esc(c.detail)}</span><br/>`
     ).join("");
   },
   async get(url) {
@@ -70,7 +95,12 @@ window.TC = {
       body: JSON.stringify(body || {})
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+    if (!r.ok) {
+      const err = new Error(data.error || ("HTTP " + r.status));
+      err.status = r.status;
+      err.data = data;
+      throw err;
+    }
     return data;
   },
   async api(method, url, body) {
@@ -83,8 +113,13 @@ window.TC = {
     if (!el) return;
     if (!rows || !rows.length) { el.innerHTML = "<p class=\"muted\">暂无数据</p>"; return; }
     const keys = prefer && prefer.length ? [...new Set([...prefer, ...Object.keys(rows[0])])] : Object.keys(rows[0]);
-    el.innerHTML = "<table><thead><tr>" + keys.map(k => `<th>${k}</th>`).join("") + "</tr></thead><tbody>" +
-      rows.map(r => "<tr>" + keys.map(k => `<td>${r[k] ?? ""}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+    el.innerHTML = "<table><thead><tr>" + keys.map(k => `<th>${this.esc(k)}</th>`).join("") + "</tr></thead><tbody>" +
+      rows.map(r => "<tr>" + keys.map(k => {
+        const v = r[k];
+        if (Array.isArray(v)) return `<td>${this.esc(v.join("；"))}</td>`;
+        if (v !== null && typeof v === "object") return `<td class="mono">${this.esc(JSON.stringify(v))}</td>`;
+        return `<td>${this.esc(v ?? "")}</td>`;
+      }).join("") + "</tr>").join("") + "</tbody></table>";
   },
   flash(msg, err) {
     const bar = document.getElementById("flash-bar");

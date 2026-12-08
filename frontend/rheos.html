@@ -16,6 +16,17 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card tc08-card" id="tc08-rheo-card" data-tc08="rheos">
+      <div class="card-head">
+        <h2>TC08 硫化时长戳来源 · RHEO-08 / BATC-08（TC90）</h2>
+        <button type="button" id="tc08-rheo-refresh">核对时长账实</button>
+      </div>
+      <p class="muted">CERT-08 的「硫化时长戳」必须来自硫变仪 TC90 读点：升签载荷 duration_s 与 RHEO-08.tc90_s、时长戳 source_rheo_no 三方对账一致，才允许齐套点亮。</p>
+      <div id="tc08-rheo-state" class="light-row"><span class="muted">核对中…</span></div>
+      <div id="tc08-rheo-detail"></div>
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
@@ -25,7 +36,7 @@
       <form id="action-form" class="grid-form" data-write-only>
         <label>rheo_no<input name="rheo_no" type="text" required /></label>
         <label>batch_no<input name="batch_no" type="text" required /></label>
-        <label>tc90_s<input name="tc90_s" type="number" required /></label>
+        <label>tc90_s<input name="tc90_s" type="number" step="0.1" required /></label>
         <label>status<input name="status" type="text" required /></label>
         <label>note<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>

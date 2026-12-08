@@ -31,3 +31,48 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .nav-top a.active,.nav-top a:hover{border-color:var(--accent);color:var(--accent)}
 .brand{font-weight:700;margin-right:8px;color:var(--accent)}
 
+/* ================= TC08 签章齐套门闩 ================= */
+.tc08-card{border-color:#7a4a38;box-shadow:0 0 0 1px #c45c3e22 inset}
+.tc08-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.tc08-block{background:#00000022;border:1px solid var(--line);border-radius:10px;padding:12px}
+.tc08-block h3{margin:0 0 8px;font-size:14px;color:#e8b8a4}
+.seal-badge{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;border:2px solid var(--line);font-weight:700;font-size:15px}
+.seal-badge .seal-dot{width:14px;height:14px;border-radius:50%;background:#5c4a44;box-shadow:none}
+.seal-badge.lit{border-color:#4caf7d;color:#7fe0b0;background:#14301f66}
+.seal-badge.lit .seal-dot{background:#46d18a;box-shadow:0 0 10px #46d18a,0 0 3px #46d18a}
+.seal-badge.dark{border-color:#a34a3e;color:#e89a8c;background:#3a1a1666}
+.seal-badge.dark .seal-dot{background:#c85a48;box-shadow:0 0 8px #c85a4888}
+.lamp{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:600;white-space:nowrap}
+.lamp-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lamp-green{border-color:#3f9e6d;color:#8fe6b8;background:#14301f55}
+.lamp-green .lamp-dot{background:#46d18a;box-shadow:0 0 8px #46d18a}
+.lamp-red{border-color:#c2543f;color:#f0a494;background:#3a1a1655}
+.lamp-red .lamp-dot{background:#e05a44;box-shadow:0 0 8px #e05a44}
+.lamp-gray{border-color:var(--line);color:var(--muted)}
+.lamp-gray .lamp-dot{background:#7a6258}
+.watch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.watch-item{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:8px 10px;border-radius:8px;background:#00000022;border:1px solid var(--line)}
+.watch-item .w-mark{font-weight:700}
+.watch-item.ok .w-mark{color:#46d18a}
+.watch-item.bad .w-mark{color:#e05a44}
+.reason-list{margin:6px 0;padding-left:0;list-style:none}
+.reason-list li{margin:4px 0;font-size:13px}
+.tc08-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin:6px 0}
+.tc08-kv dt{color:var(--muted)}
+.tc08-kv dd{margin:0;word-break:break-all}
+.tc08-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.tc08-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.btn-danger{background:#8e3b2c}
+.walk-table td.ok-cell{color:#7fe0b0;font-weight:700}
+.walk-table td.bad-cell{color:#f0a494;font-weight:700}
+.light-row{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.light-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px}
+.light-pill.on{border-color:#3f9e6d;color:#8fe6b8}
+.light-pill.off{border-color:#a34a3e;color:#e89a8c}
+.light-pill .lamp-dot{width:10px;height:10px;border-radius:50%}
+.light-pill.on .lamp-dot{background:#46d18a;box-shadow:0 0 8px #46d18a}
+.light-pill.off .lamp-dot{background:#c85a48}
+.bad-text,.err-text{color:#f0a494!important}
+#tc08-action-out{min-height:20px;white-space:pre-wrap;word-break:break-all}
+

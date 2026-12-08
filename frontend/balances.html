@@ -16,6 +16,18 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card tc08-card" id="tc08-lamp-card" data-tc08="balances">
+      <div class="card-head">
+        <h2>TC08 挂签对账灯 · BATC-08</h2>
+        <button type="button" id="tc08-lamp-refresh">刷新挂签灯</button>
+      </div>
+      <p class="muted">挂签灯只认 <code>cert_seal.seal_view</code> 的「正式档 + 模次指纹边 + 硫化时长戳 + 齐套边」结论：裸改 status 为已签发而边空，必涂红，严禁假绿外发。</p>
+      <div id="tc08-lamp-08" class="light-row"><span class="muted">加载 BATC-08 挂签灯…</span></div>
+      <div id="tc08-lamp-summary" class="light-row"></div>
+      <div id="tc08-lamp-board"></div>
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>

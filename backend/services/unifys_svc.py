@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""轮胎硫化台 · 均匀性测（F0累计/装罐/铅封/窑火硬度/试块破型/游丝等时/层压抽真空/鞣制灰碱 禁同骨）。"""
+"""轮胎硫化台 · 均匀性测（TC08：均匀席读签只认指纹时长齐套正式集合）。"""
 from __future__ import annotations
 
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import cert_seal
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
@@ -74,6 +75,47 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     return item
 
 
+# ---------------------------------------------------------------- TC08 均匀席读签
+
+def read_bound_cert(batch_no: str) -> dict[str, Any]:
+    """均匀性测台读签：只有齐套正式集合里的签才读得到；草稿/缺戳/裸状态篡改一律读签空。"""
+    batch_no = str(batch_no or "").strip() or cert_seal.BATCH08_NO
+    with connect() as conn:
+        uni_row = conn.execute(
+            "SELECT * FROM uniformity_check WHERE batch_no=? ORDER BY id DESC LIMIT 1", (batch_no,)
+        ).fetchone()
+        cert_row = conn.execute(
+            "SELECT * FROM cure_cert WHERE batch_no=? ORDER BY id DESC LIMIT 1", (batch_no,)
+        ).fetchone()
+        uni = dict(uni_row) if uni_row else None
+        if cert_row is None:
+            return {
+                "batch_no": batch_no,
+                "bound": False,
+                "read_empty": True,
+                "cert_no": None,
+                "cert": None,
+                "seal": None,
+                "reasons": [f"均匀席读签空：批号 {batch_no} 无出厂硫化签"],
+                "uniformity": uni,
+                "read_model": "services.cert_seal.seal_view",
+            }
+        view = cert_seal.seal_view(dict(cert_row), conn)
+        assert view is not None
+        bound = bool(view["seal_lit"])
+        return {
+            "batch_no": batch_no,
+            "bound": bound,
+            "read_empty": not bound,
+            "cert_no": view["cert_no"],
+            "cert": dict(cert_row),
+            "seal": view,
+            "reasons": [] if bound else view["missing_reasons"],
+            "uniformity": uni,
+            "read_model": view["read_model"],
+        }
+
+
 def search_keyword(kw: str) -> list[dict[str, Any]]:
     kw = (kw or "").strip()
     rows = list_items(500)
@@ -88,7 +130,13 @@ def summarize() -> dict[str, Any]:
     for r in rows:
         st = str(r.get("status") or "未知")
         by[st] = by.get(st, 0) + 1
-    return {"title": "均匀性测", "total": len(rows), "by_status": by}
+    read08 = read_bound_cert(cert_seal.BATCH08_NO)
+    return {
+        "title": "均匀性测",
+        "total": len(rows),
+        "by_status": by,
+        "read_cert08_bound": read08["bound"],
+    }
 
 
 def page_bundle() -> dict[str, Any]:
@@ -97,7 +145,7 @@ def page_bundle() -> dict[str, Any]:
         "title": "均匀性测",
         "table": "uniformity_check",
         "summary": summarize(),
-        "note": "均匀性测写口只服务本工序；下游可读须走 cure_gate 联读。",
+        "note": "均匀性测写口只服务本工序；读签经 cert_seal 唯一读模型，缺戳签读签空。",
         "key_field": "uni_no",
     }
 

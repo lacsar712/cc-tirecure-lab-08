@@ -16,6 +16,17 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card tc08-card" id="tc08-walk-card" data-tc08="batches">
+      <div class="card-head">
+        <h2>TC08 五页逐页核指纹时长账实 · BATC-08 / CERT-08</h2>
+        <button type="button" id="tc08-walk-refresh">重新逐页核账</button>
+      </div>
+      <p class="muted">按核验动线逐页联查：出厂硫化签 → 动平衡复检 → 均匀性测 → 硫变仪读点 → 硫化批。五处结论同读 <code>cert_seal.seal_view</code>，指纹/时长跨表账实一致才算通过。</p>
+      <div id="tc08-walk-summary" class="light-row"><span class="muted">核账中…</span></div>
+      <div id="tc08-walk-table"></div>
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>

@@ -27,7 +27,11 @@ def create_app() -> Quart:
             body = await request.get_json(silent=True) or {}
         cookies = {k: v for k, v in request.cookies.items()}
         headers = {k: v for k, v in request.headers.items()}
-        st, b, ct, set_c, del_c, redir = handle(request.method, full, body, cookies, headers)
+        # TC08 争用实测：handle 是同步 SQLite 写口，丢进线程池让双会话抢升签
+        # 能在服务端真正并发进入 BEGIN IMMEDIATE（由 busy_timeout + UNIQUE 兜底）。
+        st, b, ct, set_c, del_c, redir = await asyncio.to_thread(
+            handle, request.method, full, body, cookies, headers
+        )
         if redir:
             return redirect(redir)
         resp = Response(b, status=st, content_type=ct)

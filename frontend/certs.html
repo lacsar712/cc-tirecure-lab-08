@@ -16,12 +16,74 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card tc08-card" id="tc08-cert-card" data-tc08="certs">
+      <div class="card-head">
+        <h2>TC08 签章升正门闩 · CERT-08（BATC-08）</h2>
+        <button type="button" id="tc08-btn-refresh">刷新TC08</button>
+      </div>
+      <p class="muted">草稿缺戳签抬正式，必须同事务写入「模次指纹边 + 硫化时长戳」并落齐套边；缺任一戳或边空，正式集合不得立。所有徽态只认 <code>services.cert_seal.seal_view</code> 唯一读模型。</p>
+      <div id="tc08-badge-row" class="light-row"><span class="muted">加载徽态…</span></div>
+
+      <div class="tc08-grid">
+        <div class="tc08-block" data-write-only>
+          <h3>升正式写口（甲案 · 同事务双写）</h3>
+          <form id="tc08-promote-form" class="tc08-form">
+            <label>模次指纹 fingerprint
+              <input name="fingerprint" type="text" value="FP-MOLD-08-MC08-20261208-008" required />
+            </label>
+            <label>硫化时长 duration_s（来自 RHEO-08 TC90）
+              <input name="duration_s" type="number" step="0.1" value="186.5" required />
+            </label>
+            <label>模次号 mold_cycle_no
+              <input name="mold_cycle_no" type="text" value="MC-08" />
+            </label>
+            <label>模批 mold_lot
+              <input name="mold_lot" type="text" value="MOLD-08" />
+            </label>
+            <label>硫变仪来源 source_rheo_no
+              <input name="source_rheo_no" type="text" value="RHEO-08" />
+            </label>
+            <button type="submit">点升正式（戳边同事务）</button>
+          </form>
+          <div class="tc08-actions">
+            <button type="button" id="tc08-btn-missing" class="btn-danger">缺戳试探（缺指纹应 400 回滚）</button>
+            <button type="button" id="tc08-btn-shadow-empty" class="btn-ghost">乙案·空戳意图沉匣（归档只读）</button>
+            <button type="button" id="tc08-btn-shadow-ok" class="btn-ghost">乙案·齐套意图沉匣（两轨 open）</button>
+            <button type="button" id="tc08-btn-reset" class="btn-ghost">复位 CERT-08 夹具</button>
+          </div>
+          <pre id="tc08-action-out" class="mono muted" style="margin-top:10px"></pre>
+        </div>
+
+        <div class="tc08-block">
+          <h3>盯四项</h3>
+          <div id="tc08-watch" class="watch-grid"><span class="muted">加载中…</span></div>
+        </div>
+      </div>
+
+      <div class="tc08-grid" style="margin-top:14px">
+        <div class="tc08-block">
+          <h3>签详情 · 缺戳原因钉死</h3>
+          <div id="tc08-detail"><span class="muted">加载中…</span></div>
+        </div>
+        <div class="tc08-block">
+          <h3>跨表双写联查账实对账</h3>
+          <div id="tc08-reconcile"><span class="muted">加载中…</span></div>
+        </div>
+      </div>
+
+      <div class="tc08-block" style="margin-top:14px">
+        <h3>乙案影子升签匣（旁路凭证双写两轨 · 永不亮灯、不入签发列表）</h3>
+        <div id="tc08-shadow"><span class="muted">加载中…</span></div>
+      </div>
+    </section>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>在仓数据（出厂硫化签）</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>本工序写入（通用写口对正式档已收口）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>cert_no<input name="cert_no" type="text" required /></label>
         <label>batch_no<input name="batch_no" type="text" required /></label>

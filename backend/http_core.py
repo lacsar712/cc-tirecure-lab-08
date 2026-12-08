@@ -128,6 +128,149 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/tc08":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(gate.tc08_state()) + (None, None, None)
+
+    # ============================================================
+    # TC08 签章升正门闩：专用写口 / 齐套读口 / 乙案影子匣 / 对账
+    # ============================================================
+    if method == "GET" and path == "/api/certs/tc08/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import certs_svc
+        return json_bytes(certs_svc.tc08_reconcile()) + (None, None, None)
+
+    if method == "POST" and path == "/api/certs/tc08/shadow-intent":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import cert_shadow
+        raw_body = body or {}
+        if isinstance(raw_body.get("stamps"), dict):
+            shadow_payload = raw_body.get("stamps")
+        elif isinstance(raw_body.get("payload"), dict):
+            shadow_payload = raw_body.get("payload")
+        else:
+            shadow_payload = raw_body
+        try:
+            box = cert_shadow.sink_intent(
+                cert_no=raw_body.get("cert_no") or None,
+                cert_id=raw_body.get("cert_id"),
+                payload=shadow_payload,
+                actor=u["username"],
+                reason=str(raw_body.get("reason") or ""),
+            )
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "box": box}) + (None, None, None)
+
+    if method == "GET" and path == "/api/certs/tc08/shadow":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import cert_shadow
+        return json_bytes({
+            "summary": cert_shadow.shadow_summary(),
+            "boxes": cert_shadow.list_boxes(50),
+        }) + (None, None, None)
+
+    if method == "POST" and path == "/api/certs/tc08/shadow-bind":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import cert_shadow
+        try:
+            box = cert_shadow.bind_box(
+                str((body or {}).get("box_no") or ""),
+                int((body or {}).get("formal_cert_id") or (body or {}).get("cert_id") or 0),
+                u["username"],
+            )
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "box": box}) + (None, None, None)
+
+    if method == "POST" and path == "/api/tc08/reset":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import certs_svc
+        return json_bytes({"ok": True, "reset": certs_svc.reset_tc08_fixture(u["username"])}) + (None, None, None)
+
+    if method == "GET" and path == "/api/balances/hanging-board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import balances_svc
+        return json_bytes(balances_svc.hanging_board()) + (None, None, None)
+
+    if method == "GET" and path == "/api/balances/hanging":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import balances_svc
+        return json_bytes(
+            balances_svc.hanging_lamp_for_batch(req.query.get("batch_no") or "BATC-08")
+        ) + (None, None, None)
+
+    if method == "GET" and path == "/api/unifys/read-cert":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import unifys_svc
+        return json_bytes(
+            unifys_svc.read_bound_cert(req.query.get("batch_no") or "BATC-08")
+        ) + (None, None, None)
+
+    if method == "POST" and path.startswith("/api/certs/") and path.endswith("/promote"):
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        parts = path.strip("/").split("/")
+        try:
+            item_id = int(parts[2])
+        except Exception:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        from services import certs_svc
+        from services.cert_seal import PromotionConflict, PromotionRejected
+        try:
+            detail = certs_svc.promote_cert(item_id, body or {}, u["username"])
+        except PromotionConflict as e:
+            return json_bytes({"error": str(e), "conflict": True}, 409) + (None, None, None)
+        except PromotionRejected as e:
+            return json_bytes({"error": str(e), "rejected": True}, 400) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"ok": True, "item": detail["item"], "detail": detail, "seal": detail["seal"]}) + (None, None, None)
+
+    if method == "GET" and path.startswith("/api/certs/") and path.endswith("/detail"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        parts = path.strip("/").split("/")
+        try:
+            item_id = int(parts[2])
+        except Exception:
+            return json_bytes({"error": "bad id"}, 400) + (None, None, None)
+        from services import certs_svc
+        detail = certs_svc.get_detail(item_id)
+        if detail is None:
+            return json_bytes({"error": "记录不存在"}, 404) + (None, None, None)
+        return json_bytes(detail) + (None, None, None)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

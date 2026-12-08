@@ -16,6 +16,17 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
+    <section class="card tc08-card" id="tc08-read-card" data-tc08="unifys">
+      <div class="card-head">
+        <h2>TC08 均匀席读签 · BATC-08</h2>
+        <button type="button" id="tc08-read-refresh">重新读签</button>
+      </div>
+      <p class="muted">均匀台读签口径与签章册/挂签灯同读 <code>cert_seal.seal_view</code>：只有「正式 + 指纹边 + 时长戳 + 齐套边」的签才读得到；草稿或缺戳篡改一律读签空。</p>
+      <div id="tc08-read-state" class="light-row"><span class="muted">读签中…</span></div>
+      <div id="tc08-read-detail"></div>
+    </section>
+
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
